@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>TripZync – Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("sr_theme");
+          if (t === "dark" || t === "light") {
+            document.documentElement.setAttribute("data-theme", t);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Reuse main site styling -->
+    <link rel="stylesheet" href="./ride.css" />
+    <style>
+      .sr-login-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .sr-login-main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 16px;
+      }
+      .sr-login-card {
+        max-width: 420px;
+        width: 100%;
+        border-radius: var(--sr-radius-lg);
+        background: var(--sr-bg-elevated);
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        box-shadow: var(--sr-shadow-soft);
+        padding: 22px 22px 18px;
+      }
+      .sr-login-title {
+        font-size: 1.5rem;
+        margin: 0 0 4px;
+      }
+      .sr-login-subtitle {
+        margin: 0 0 18px;
+        font-size: 0.9rem;
+        color: var(--sr-text-subtle);
+      }
+      .sr-login-role-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .sr-login-role-btn {
+        border-radius: 16px;
+        padding: 12px 10px;
+        border: 1px solid rgba(148, 163, 184, 0.65);
+        background: #f8fafc;
+        color: var(--sr-text);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        font-size: 0.9rem;
+        transition: all 0.16s ease-out;
+      }
+      .sr-login-role-btn span {
+        font-size: 0.78rem;
+        color: var(--sr-text-subtle);
+      }
+      .sr-login-role-btn:hover {
+        border-color: rgba(37, 99, 235, 0.55);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      }
+      .sr-login-role-btn.sr-login-role-active {
+        background: var(--sr-accent-soft);
+        border-color: var(--sr-accent-strong);
+        color: var(--sr-text);
+      }
+      .sr-login-role-btn.sr-login-role-active span {
+        color: var(--sr-text-subtle);
+      }
+      .sr-login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 6px;
+      }
+      .sr-login-meta {
+        margin-top: 10px;
+        font-size: 0.8rem;
+        color: var(--sr-text-subtle);
+      }
+      .sr-login-footer {
+        margin-top: 16px;
+        font-size: 0.78rem;
+        color: var(--sr-text-subtle);
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body class="sr-login-shell">
+    <header class="sr-header">
+      <div class="sr-header-left">
+        <div class="sr-logo">TripZync</div>
+      </div>
+    </header>
+
+    <main class="sr-login-main">
+      <section class="sr-login-card" aria-labelledby="login-title">
+        <h1 id="login-title" class="sr-login-title">Welcome back</h1>
+        <p class="sr-login-subtitle">
+          Choose how you want to continue. You can log in as a rider (user) or as a driver.
+        </p>
+
+        <div class="sr-login-role-row">
+          <button type="button" id="role-user" class="sr-login-role-btn sr-login-role-active" data-role="user">
+            <strong>Login as User</strong>
+            <span>Book rides, track trips, manage your profile.</span>
+          </button>
+          <button type="button" id="role-driver" class="sr-login-role-btn" data-role="driver">
+            <strong>Login as Driver</strong>
+            <span>View ride requests and manage your earnings.</span>
+          </button>
+        </div>
+
+        <form id="login-form" class="sr-login-form">
+          <div class="sr-form-row">
+            <label>
+              Email
+              <input type="text" id="login-email" placeholder="you@example.com" required />
+            </label>
+          </div>
+          <div class="sr-form-row">
+            <label>
+              Password
+              <input type="password" id="login-password" placeholder="••••••••" required />
+            </label>
+          </div>
+          <button type="submit" class="sr-primary-btn sr-btn-full" id="login-submit-btn">
+            Continue as User
+          </button>
+        </form>
+
+        <p class="sr-login-meta d-none" id="login-meta-text"></p>
+
+      </section>
+    </main>
+
+    <footer class="sr-footer d-none"></footer>
+
+    <script>
+      (function () {
+        let currentRole = "user";
+
+        const userBtn = document.getElementById("role-user");
+        const driverBtn = document.getElementById("role-driver");
+        const metaText = document.getElementById("login-meta-text");
+        const submitBtn = document.getElementById("login-submit-btn");
+        const form = document.getElementById("login-form");
+        const emailInput = document.getElementById("login-email");
+        const passwordInput = document.getElementById("login-password");
+
+        function updateRole(role) {
+          currentRole = role;
+          if (role === "user") {
+            userBtn.classList.add("sr-login-role-active");
+            driverBtn.classList.remove("sr-login-role-active");
+            submitBtn.textContent = "Continue as User";
+          } else {
+            driverBtn.classList.add("sr-login-role-active");
+            userBtn.classList.remove("sr-login-role-active");
+            submitBtn.textContent = "Continue as Driver";
+          }
+        }
+
+        userBtn.addEventListener("click", function () {
+          updateRole("user");
+        });
+        driverBtn.addEventListener("click", function () {
+          updateRole("driver");
+        });
+
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          if (!emailInput || !passwordInput) return;
+
+          var rawEmail = (emailInput.value || "").trim().toLowerCase();
+          var password = passwordInput.value || "";
+
+          if (!rawEmail || !password) {
+            alert("Please enter email and password.");
+            return;
+          }
+
+          try {
+            var response = await fetch("/api/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                email: rawEmail,
+                password: password,
+              }),
+            });
+
+            if (response.ok) {
+              var payload = await response.json();
+              var matchedUser = payload && payload.user ? payload.user : null;
+              if (matchedUser) {
+                var displayName = matchedUser.name || rawEmail.split("@")[0] || "";
+
+                if (matchedUser.role === "user") {
+                  if (displayName) {
+                    localStorage.setItem("sr_user_name", displayName);
+                  }
+                  localStorage.setItem("sr_user_email", rawEmail);
+                  window.location.href = "ride.html";
+                } else {
+                  if (displayName) {
+                    localStorage.setItem("sr_driver_name", displayName);
+                  }
+                  localStorage.setItem("sr_driver_email", rawEmail);
+                  window.location.href = "driver.html";
+                }
+                return;
+              }
+            }
+          } catch (err) {
+            console.error("Login API error", err);
+          }
+
+          // Fallback: demo mode (no registered account) – use currentRole toggle
+          var baseName = rawEmail.split("@")[0] || "";
+          var formattedName = baseName
+            ? baseName.charAt(0).toUpperCase() + baseName.slice(1)
+            : "";
+
+          if (currentRole === "user") {
+            if (formattedName) {
+              localStorage.setItem("sr_user_name", formattedName);
+            }
+            if (rawEmail) {
+              localStorage.setItem("sr_user_email", rawEmail);
+            }
+            window.location.href = "ride.html";
+          } else {
+            if (formattedName) {
+              localStorage.setItem("sr_driver_name", formattedName);
+            }
+            if (rawEmail) {
+              localStorage.setItem("sr_driver_email", rawEmail);
+            }
+            window.location.href = "driver.html";
+          }
+        });
+      })();
+    </script>
+    <script src="./theme.js"></script>
+    <script src="./assistant.js"></script>
+  </body>
+  </html>
+

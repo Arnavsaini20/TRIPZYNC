@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>TripZync – Welcome</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("sr_theme");
+          if (t === "dark" || t === "light") {
+            document.documentElement.setAttribute("data-theme", t);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./ride.css" />
+    <style>
+      .sr-landing-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .sr-landing-main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 16px;
+      }
+      .sr-landing-card {
+        max-width: 460px;
+        width: 100%;
+        border-radius: var(--sr-radius-lg);
+        background: var(--sr-bg-elevated);
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        box-shadow: var(--sr-shadow-soft);
+        padding: 26px 24px 22px;
+        text-align: left;
+      }
+      .sr-landing-title {
+        font-size: 1.6rem;
+        margin: 0 0 6px;
+        color: var(--sr-text);
+      }
+      .sr-landing-subtitle {
+        margin: 0 0 18px;
+        font-size: 0.92rem;
+        color: var(--sr-text-subtle);
+      }
+      .sr-landing-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body class="sr-landing-shell">
+    <header class="sr-header">
+      <div class="sr-header-left">
+        <div class="sr-logo">TripZync</div>
+      </div>
+    </header>
+
+    <main class="sr-landing-main">
+      <section class="sr-landing-card">
+        <h1 class="sr-landing-title">Welcome to TripZync</h1>
+        <p class="sr-landing-subtitle">
+          Start by creating an account or logging in. You can use TripZync either as a rider (user) or as a driver.
+        </p>
+
+        <div class="sr-landing-actions">
+          <button class="sr-primary-btn sr-btn-full" onclick="window.location.href='login.html'">
+            Login
+          </button>
+          <button class="sr-secondary-btn sr-btn-full" onclick="window.location.href='register.html'">
+            Register
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="sr-footer d-none"></footer>
+    <script src="./theme.js"></script>
+    <script src="./assistant.js"></script>
+  </body>
+</html>
+

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>TripZync – Book Your Ride</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("sr_theme");
+          if (t === "dark" || t === "light") {
+            document.documentElement.setAttribute("data-theme", t);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./ride.css" />
+  </head>
+  <body>
+    <header class="sr-header">
+      <div class="sr-header-left">
+        <div class="sr-logo">TripZync</div>
+        <nav class="sr-nav">
+          <button class="sr-nav-link" data-target="home">Home</button>
+          <button class="sr-nav-link" data-target="book">Book</button>
+          <button class="sr-nav-link" data-target="rides">My Rides</button>
+          <button class="sr-nav-link" data-target="profile">Profile</button>
+        </nav>
+      </div>
+      <div class="sr-header-right">
+        <div class="sr-user-pill">
+          <span class="sr-user-avatar">MS</span>
+          <span class="sr-user-name">Hi, Mridul</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="sr-main">
+      <!-- Home / Overview -->
+      <section class="sr-section sr-section-active" data-section="home">
+        <div class="sr-hero">
+          <div class="sr-hero-text">
+            <h1>Move around your city with confidence</h1>
+            <p>
+              TripZync connects riders and drivers in seconds. Request a ride, track your driver in real-time, and
+              arrive safely – all from your browser.
+            </p>
+            <div class="sr-hero-actions">
+              <button class="sr-primary-btn" data-target="book">Book a Ride</button>
+              <button class="sr-ghost-btn" data-target="rides">View my rides</button>
+            </div>
+            <div class="sr-stats-row">
+              <div class="sr-stat-card">
+                <div class="sr-stat-label">Completed rides</div>
+                <div class="sr-stat-value" id="stat-completed-count">0</div>
+              </div>
+              <div class="sr-stat-card">
+                <div class="sr-stat-label">Average ETA</div>
+                <div class="sr-stat-value">4–7 min</div>
+              </div>
+              <div class="sr-stat-card">
+                <div class="sr-stat-label">Cities</div>
+                <div class="sr-stat-value">Your City</div>
+              </div>
+            </div>
+          </div>
+          <div class="sr-hero-card">
+            <div class="sr-phone-mock">
+              <div class="sr-phone-header">
+                <span id="role-label">Rider view</span>
+                <span class="sr-phone-dot"></span>
+              </div>
+              <div class="sr-phone-body">
+                <p class="sr-phone-title">Next ride</p>
+                <p class="sr-phone-empty" id="phone-next-ride-empty">You have no upcoming rides.</p>
+                <div id="phone-next-ride" class="sr-phone-ride d-none"></div>
+                <div class="sr-phone-footer">
+                  <span>Live ETA updates</span>
+                  <span class="sr-pill">Secure payments</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Booking -->
+      <section class="sr-section" data-section="book">
+        <div class="sr-section-header">
+          <h2>Book a ride</h2>
+          <p>Choose your pickup and drop-off, then pick the ride that fits your budget and style.</p>
+        </div>
+        <div class="sr-layout-two">
+          <form class="sr-card sr-form" id="ride-form">
+            <div class="sr-form-row">
+              <label>
+                Pickup
+                <input type="text" id="pickup-input" placeholder="e.g. Chitkara University, Rajpura" required />
+              </label>
+            </div>
+            <div class="sr-form-row">
+              <label>
+                Drop-off
+                <input type="text" id="drop-input" placeholder="e.g. Sector 49, Chandigarh" required />
+              </label>
+            </div>
+            <div class="sr-form-row sr-form-row-half">
+              <label>
+                When
+                <select id="time-input">
+                  <option value="now">Now (ASAP)</option>
+                  <option value="15">In 15 minutes</option>
+                  <option value="30">In 30 minutes</option>
+                  <option value="60">In 1 hour</option>
+                </select>
+              </label>
+              <label>
+                Payment
+                <select id="payment-input">
+                  <option value="cash">Cash</option>
+                  <option value="card">Card</option>
+                  <option value="wallet">Wallet</option>
+                </select>
+              </label>
+            </div>
+            <div class="sr-form-row">
+              <span class="sr-label">Ride type</span>
+              <div class="sr-chip-row" id="ride-type-group">
+                <button type="button" class="sr-chip sr-chip-active" data-type="Go">Go</button>
+                <button type="button" class="sr-chip" data-type="Comfort">Comfort</button>
+                <button type="button" class="sr-chip" data-type="XL">XL</button>
+                <button type="button" class="sr-chip" data-type="Bike">Bike</button>
+                <button type="button" class="sr-chip" data-type="Auto">Auto</button>
+                <button type="button" class="sr-chip" data-type="7-Seater">7 Seater</button>
+              </div>
+            </div>
+            <button type="submit" class="sr-primary-btn sr-btn-full">Confirm ride</button>
+          </form>
+
+          <div class="sr-card sr-options">
+            <h3>Suggested rides</h3>
+            <p class="sr-subtle-text">These are example fares – adjust pickup and drop-off to change estimates.</p>
+            <div class="sr-options-list" id="ride-options-list">
+              <!-- JS injects ride cards here -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- My rides -->
+      <section class="sr-section" data-section="rides">
+        <div class="sr-section-header">
+          <h2>My rides</h2>
+          <p>Track your upcoming ride or review your recent trips.</p>
+        </div>
+        <div class="sr-layout-two">
+          <div class="sr-card">
+            <h3>Upcoming</h3>
+            <div id="upcoming-rides-empty" class="sr-empty-state">No upcoming rides. Book one to see it here.</div>
+            <div id="upcoming-rides-list" class="sr-rides-list"></div>
+          </div>
+          <div class="sr-card">
+            <h3>History</h3>
+            <div id="past-rides-empty" class="sr-empty-state">You haven't completed any rides yet.</div>
+            <div id="past-rides-list" class="sr-rides-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Profile -->
+      <section class="sr-section" data-section="profile">
+        <div class="sr-section-header">
+          <h2>Profile & preferences</h2>
+          <p>Basic, non-authenticated mock profile screen for this demo.</p>
+        </div>
+        <div class="sr-layout-two">
+          <div class="sr-card">
+            <h3>Account</h3>
+            <div class="sr-profile-row">
+              <div class="sr-user-avatar sr-avatar-lg">MS</div>
+              <div>
+                <div class="sr-profile-name">Arnav Saini</div>
+                <div class="sr-profile-email">arnav1789.be23@chitkara.edu.in</div>
+                <div class="sr-pill-row">
+                  <span class="sr-pill sr-pill-soft">Rider</span>
+                  <span class="sr-pill sr-pill-soft" id="profile-role-pill">Rider mode</span>
+                </div>
+              </div>
+            </div>
+            <div class="sr-profile-stats">
+              <div>
+                <div class="sr-stat-label">Total rides</div>
+                <div class="sr-stat-value" id="profile-total-rides">0</div>
+              </div>
+              <div>
+                <div class="sr-stat-label">Rating</div>
+                <div class="sr-stat-value">4.9</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sr-card">
+            <h3>Preferences</h3>
+            <form id="preferences-form" class="sr-form">
+              <div class="sr-form-row">
+                <label class="sr-switch-row">
+                  <span>Always prefer AC rides</span>
+                  <input type="checkbox" id="pref-ac" />
+                  <span class="sr-switch"></span>
+                </label>
+              </div>
+              <div class="sr-form-row">
+                <label class="sr-switch-row">
+                  <span>Save frequent locations</span>
+                  <input type="checkbox" id="pref-favorites" checked />
+                  <span class="sr-switch"></span>
+                </label>
+              </div>
+              <div class="sr-form-row">
+                <label>
+                  Default payment
+                  <select id="pref-payment">
+                    <option value="cash">Cash</option>
+                    <option value="card">Card</option>
+                    <option value="wallet">Wallet</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="sr-secondary-btn sr-btn-full">Save preferences</button>
+              <p id="pref-saved-msg" class="sr-success-msg d-none">Preferences saved (stored locally in your browser).</p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="sr-footer">
+
+    </footer>
+
+    <script src="./theme.js"></script>
+    <script src="./assistant.js"></script>
+    <script src="./ride.js"></script>
+  </body>
+</html>
+

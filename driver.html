@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>TripZync – Driver Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("sr_theme");
+          if (t === "dark" || t === "light") {
+            document.documentElement.setAttribute("data-theme", t);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./ride.css" />
+    <style>
+      .sr-driver-main {
+        padding: 26px 7vw 60px;
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+      .sr-driver-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr);
+        gap: 20px;
+      }
+      .sr-driver-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(34, 197, 94, 0.6);
+        color: #bbf7d0;
+        font-size: 0.75rem;
+      }
+      .sr-driver-empty {
+        font-size: 0.9rem;
+        color: var(--sr-text-subtle);
+        margin-top: 6px;
+      }
+      .sr-driver-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .sr-driver-stat-tile {
+        border-radius: var(--sr-radius-lg);
+        background: var(--sr-bg-elevated);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        padding: 12px 14px;
+        box-shadow: var(--sr-shadow-subtle);
+      }
+      .sr-driver-stat-label {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--sr-text-subtle);
+        margin-bottom: 4px;
+      }
+      .sr-driver-stat-value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--sr-text);
+        letter-spacing: -0.02em;
+      }
+      .sr-driver-stat-hint {
+        font-size: 0.75rem;
+        color: var(--sr-text-subtle);
+        margin-top: 4px;
+      }
+      .sr-driver-online-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .sr-driver-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: var(--sr-radius-pill);
+        border: 1px solid transparent;
+      }
+      .sr-driver-status-pill.is-online {
+        background: rgba(34, 197, 94, 0.15);
+        border-color: rgba(34, 197, 94, 0.5);
+        color: #166534;
+      }
+      .sr-driver-status-pill.is-busy {
+        background: rgba(245, 158, 11, 0.15);
+        border-color: rgba(245, 158, 11, 0.55);
+        color: #92400e;
+      }
+      .sr-driver-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #22c55e;
+      }
+      .sr-driver-status-pill.is-busy .sr-driver-status-dot {
+        background: #f59e0b;
+      }
+      .sr-driver-actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .sr-driver-map-link {
+        font-size: 0.78rem;
+        color: var(--sr-accent-strong);
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .sr-driver-map-link:hover {
+        text-decoration: underline;
+      }
+      .sr-driver-vehicle-form {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .sr-driver-vehicle-form label {
+        font-size: 0.82rem;
+        color: var(--sr-text-subtle);
+      }
+      .sr-driver-vehicle-form input,
+      .sr-driver-vehicle-form select {
+        margin-top: 2px;
+      }
+      .sr-btn-sm {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+      }
+      .sr-driver-saved-msg {
+        margin: 6px 0 0;
+        font-size: 0.8rem;
+        color: #166534;
+      }
+      @media (max-width: 960px) {
+        .sr-driver-main {
+          padding-inline: 18px;
+        }
+        .sr-driver-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .sr-driver-stats-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 520px) {
+        .sr-driver-stats-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body data-sr-assistant-context="driver">
+    <header class="sr-header">
+      <div class="sr-header-left">
+        <div class="sr-logo">TripZync</div>
+      </div>
+      <div class="sr-header-right">
+        <button class="sr-secondary-btn" onclick="window.location.href='login.html'">Switch Account</button>
+        <div class="sr-user-pill">
+          <span class="sr-user-avatar">DR</span>
+          <span class="sr-user-name">Hi, Driver</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="sr-driver-main">
+      <section class="sr-section sr-section-active">
+        <div class="sr-section-header">
+          <h2>Driver dashboard</h2>
+          <p>Go online, manage active trips, accept requests, and track earnings.</p>
+        </div>
+
+        <div class="sr-driver-stats-grid" id="driver-stats-strip">
+          <div class="sr-driver-stat-tile">
+            <div class="sr-driver-stat-label">Availability</div>
+            <div class="sr-driver-online-row">
+              <span class="sr-driver-status-pill is-online" id="driver-status-pill">
+                <span class="sr-driver-status-dot" aria-hidden="true"></span>
+                <span id="driver-status-text">Online</span>
+              </span>
+              <button type="button" class="sr-secondary-btn" id="driver-toggle-availability" style="padding:6px 14px;font-size:0.82rem;">
+                Go busy
+              </button>
+            </div>
+            <p class="sr-driver-stat-hint" id="driver-availability-hint">New requests can appear while you’re online.</p>
+          </div>
+          <div class="sr-driver-stat-tile">
+            <div class="sr-driver-stat-label">Today’s trips</div>
+            <div class="sr-driver-stat-value" id="driver-stat-today-trips">0</div>
+            <p class="sr-driver-stat-hint">Completed trips since midnight</p>
+          </div>
+          <div class="sr-driver-stat-tile">
+            <div class="sr-driver-stat-label">Today’s earnings</div>
+            <div class="sr-driver-stat-value" id="driver-stat-today-earnings">₹0</div>
+            <p class="sr-driver-stat-hint">Gross fare from completed trips</p>
+          </div>
+          <div class="sr-driver-stat-tile">
+            <div class="sr-driver-stat-label">All-time completed</div>
+            <div class="sr-driver-stat-value" id="driver-stat-all-trips">0</div>
+            <p class="sr-driver-stat-hint" id="driver-stat-all-earnings">₹0 total gross</p>
+          </div>
+        </div>
+
+        <div class="sr-driver-grid">
+          <div style="display:flex;flex-direction:column;gap:20px;">
+            <div class="sr-card">
+              <h3>Active trips</h3>
+              <div id="driver-active-empty" class="sr-driver-empty">
+                No accepted rides yet. Accept a request below to start navigation and drop-off.
+              </div>
+              <div id="driver-active-list" class="sr-rides-list"></div>
+            </div>
+
+            <div class="sr-card">
+              <h3>Incoming requests</h3>
+              <div id="driver-requests-empty" class="sr-driver-empty">
+                There are currently no new ride requests. New bookings will appear here.
+              </div>
+              <div id="driver-requests-list" class="sr-rides-list"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:20px;">
+            <div class="sr-card">
+              <h3>Vehicle &amp; profile</h3>
+              <p class="sr-driver-empty" style="margin-top:0;">
+                Shown to riders in a full app; stored locally for this demo.
+              </p>
+              <form class="sr-driver-vehicle-form" id="driver-vehicle-form">
+                <label>
+                  Vehicle number
+                  <input type="text" id="driver-vehicle-plate" placeholder="e.g. PB 01 AB 1234" maxlength="20" />
+                </label>
+                <label>
+                  Model
+                  <input type="text" id="driver-vehicle-model" placeholder="e.g. Swift Dzire" maxlength="40" />
+                </label>
+                <label>
+                  Category
+                  <select id="driver-vehicle-category">
+                    <option value="Go">Go</option>
+                    <option value="Comfort">Comfort</option>
+                    <option value="XL">XL</option>
+                    <option value="Bike">Bike</option>
+                    <option value="Auto">Auto</option>
+                    <option value="7-Seater">7-Seater</option>
+                  </select>
+                </label>
+                <button type="submit" class="sr-secondary-btn sr-btn-full" style="margin-top:4px;">Save vehicle details</button>
+                <p class="sr-driver-saved-msg d-none" id="driver-vehicle-saved">Saved on this device.</p>
+              </form>
+            </div>
+
+            <div class="sr-card">
+              <h3>Rider ratings</h3>
+              <p class="sr-driver-empty" id="driver-summary-empty">
+                No rides have been rated yet. Once riders rate their trips, you'll see them here.
+              </p>
+              <div id="driver-rated-list" class="sr-rides-list"></div>
+              <div class="sr-driver-actions-row">
+                <button type="button" class="sr-ghost-btn" id="driver-export-earnings" style="font-size:0.82rem;">
+                  Copy earnings CSV
+                </button>
+                <button type="button" class="sr-primary-btn" style="font-size:0.82rem;padding:7px 14px;" onclick="window.location.href='ride.html'">
+                  Preview rider app
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p id="driver-toast" class="d-none" style="position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;padding:10px 18px;border-radius:999px;font-size:0.82rem;z-index:45;box-shadow:var(--sr-shadow-soft);"></p>
+    </main>
+
+    <footer class="sr-footer">
+      
+    </footer>
+
+    <script src="./theme.js"></script>
+    <script>
+      (function () {
+        var storedName = localStorage.getItem("sr_driver_name");
+        var displayName = storedName || "";
+        var nameSpan = document.querySelector(".sr-user-name");
+        var avatarSpan = document.querySelector(".sr-user-avatar");
+
+        if (displayName && nameSpan) {
+          nameSpan.textContent = "Hi, " + displayName;
+        }
+
+        if (avatarSpan && displayName) {
+          var initials = displayName
+            .split(/\s+/)
+            .filter(Boolean)
+            .map(function (part) {
+              return part[0];
+            })
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+          avatarSpan.textContent = initials || "DR";
+        }
+
+        var emptyEl = document.getElementById("driver-requests-empty");
+        var listEl = document.getElementById("driver-requests-list");
+        var activeEmptyEl = document.getElementById("driver-active-empty");
+        var activeListEl = document.getElementById("driver-active-list");
+        var ratedEmptyEl = document.getElementById("driver-summary-empty");
+        var ratedListEl = document.getElementById("driver-rated-list");
+        var statTodayTrips = document.getElementById("driver-stat-today-trips");
+        var statTodayEarnings = document.getElementById("driver-stat-today-earnings");
+        var statAllTrips = document.getElementById("driver-stat-all-trips");
+        var statAllEarnings = document.getElementById("driver-stat-all-earnings");
+        var statusPill = document.getElementById("driver-status-pill");
+        var statusText = document.getElementById("driver-status-text");
+        var availBtn = document.getElementById("driver-toggle-availability");
+        var availHint = document.getElementById("driver-availability-hint");
+        var vehicleForm = document.getElementById("driver-vehicle-form");
+        var vehiclePlate = document.getElementById("driver-vehicle-plate");
+        var vehicleModel = document.getElementById("driver-vehicle-model");
+        var vehicleCategory = document.getElementById("driver-vehicle-category");
+        var vehicleSaved = document.getElementById("driver-vehicle-saved");
+        var exportBtn = document.getElementById("driver-export-earnings");
+        var toastEl = document.getElementById("driver-toast");
+
+        if (!emptyEl || !listEl || !activeEmptyEl || !activeListEl || !ratedEmptyEl || !ratedListEl) return;
+
+        var AVAIL_KEY = "sr_driver_availability";
+        var VEHICLE_KEY = "sr_driver_vehicle";
+        var DECISIONS_KEY = "sr_driver_decisions";
+
+        async function pullRidesFromApi() {
+          try {
+            var response = await fetch("/api/rides");
+            if (!response.ok) return;
+            var payload = await response.json();
+            var normalized = {
+              upcoming: Array.isArray(payload.upcoming) ? payload.upcoming : [],
+              past: Array.isArray(payload.past) ? payload.past : [],
+            };
+            localStorage.setItem("sr_rides", JSON.stringify(normalized));
+            refreshAll();
+          } catch (e) {}
+        }
+
+        async function pushRidesToApi(data) {
+          try {
+            await fetch("/api/rides", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                upcoming: data.upcoming,
+                past: data.past,
+              }),
+            });
+          } catch (e) {}
+        }
+
+        function loadRides() {
+          try {
+            var savedRides = JSON.parse(localStorage.getItem("sr_rides") || "{}");
+            if (!savedRides || typeof savedRides !== "object") {
+              return { upcoming: [], past: [] };
+            }
+            return {
+              upcoming: Array.isArray(savedRides.upcoming) ? savedRides.upcoming : [],
+              past: Array.isArray(savedRides.past) ? savedRides.past : [],
+            };
+          } catch (e) {
+            return { upcoming: [], past: [] };
+          }
+        }
+
+        function saveRides(data) {
+          localStorage.setItem("sr_rides", JSON.stringify(data));
+          pushRidesToApi(data);
+        }
+
+        function startOfTodayMs() {
+          var d = new Date();
+          d.setHours(0, 0, 0, 0);
+          return d.getTime();
+        }
+
+        function formatEtaMinutes(mins) {
+          var n = Number(mins);
+          if (!n || n < 0) return "ETA —";
+          if (n <= 2) return "Arriving now";
+          if (n <= 60) return n + " min pickup";
+          return Math.round(n / 60) + " hr pickup";
+        }
+
+        function formatDistanceKm(km) {
+          var n = Number(km || 0);
+          if (!n) return "Distance unavailable";
+          return n.toFixed(1) + " km";
+        }
+
+        function createOtpCode() {
+          return String(Math.floor(1000 + Math.random() * 9000));
+        }
+
+        function mapsUrl(label) {
+          var q = encodeURIComponent(label || "");
+          return "https://www.google.com/maps/search/?api=1&query=" + q;
+        }
+
+        function mapsEmbedUrl(label) {
+          var q = encodeURIComponent(label || "");
+          return "https://maps.google.com/maps?q=" + q + "&z=14&output=embed";
+        }
+
+        function mapsDirectionsEmbedUrl(originLabel, destinationLabel) {
+          var o = encodeURIComponent(originLabel || "");
+          var d = encodeURIComponent(destinationLabel || "");
+          // Uses a public embed pattern (no API key) for a simple route view.
+          return "https://maps.google.com/maps?f=d&source=s_d&saddr=" + o + "&daddr=" + d + "&output=embed";
+        }
+
+        function getAvailability() {
+          var v = localStorage.getItem(AVAIL_KEY);
+          return v === "busy" ? "busy" : "online";
+        }
+
+        function setAvailability(mode) {
+          localStorage.setItem(AVAIL_KEY, mode === "busy" ? "busy" : "online");
+          renderAvailabilityUi();
+        }
+
+        function renderAvailabilityUi() {
+          var mode = getAvailability();
+          if (!statusPill || !statusText || !availBtn || !availHint) return;
+          statusPill.classList.toggle("is-online", mode === "online");
+          statusPill.classList.toggle("is-busy", mode === "busy");
+          if (mode === "online") {
+            statusText.textContent = "Online";
+            availBtn.textContent = "Go busy";
+            availHint.textContent = "New requests can appear while you’re online.";
+          } else {
+            statusText.textContent = "Busy";
+            availBtn.textContent = "Go online";
+            availHint.textContent = "Demo: you can still see requests; in a real app, busy mode may pause matching.";
+          }
+        }
+
+        if (availBtn) {
+          availBtn.addEventListener("click", function () {
+            setAvailability(getAvailability() === "online" ? "busy" : "online");
+          });
+        }
+
+        function bumpDecision(kind) {
+          try {
+            var raw = localStorage.getItem(DECISIONS_KEY) || "{}";
+            var o = JSON.parse(raw);
+            if (!o || typeof o !== "object") o = {};
+            o.accepted = Number(o.accepted || 0) + (kind === "accepted" ? 1 : 0);
+            o.rejected = Number(o.rejected || 0) + (kind === "rejected" ? 1 : 0);
+            localStorage.setItem(DECISIONS_KEY, JSON.stringify(o));
+          } catch (e) {}
+        }
+
+        function loadVehicleForm() {
+          if (!vehiclePlate || !vehicleModel || !vehicleCategory) return;
+          try {
+            var raw = localStorage.getItem(VEHICLE_KEY) || "{}";
+            var v = JSON.parse(raw);
+            if (!v || typeof v !== "object") return;
+            vehiclePlate.value = v.plate || "";
+            vehicleModel.value = v.model || "";
+            if (v.category) vehicleCategory.value = v.category;
+          } catch (e) {}
+        }
+
+        if (vehicleForm) {
+          loadVehicleForm();
+          vehicleForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var payload = {
+              plate: (vehiclePlate && vehiclePlate.value) || "",
+              model: (vehicleModel && vehicleModel.value) || "",
+              category: (vehicleCategory && vehicleCategory.value) || "Go",
+            };
+            localStorage.setItem(VEHICLE_KEY, JSON.stringify(payload));
+            if (vehicleSaved) {
+              vehicleSaved.classList.remove("d-none");
+              window.setTimeout(function () {
+                vehicleSaved.classList.add("d-none");
+              }, 2000);
+            }
+          });
+        }
+
+        function showToast(msg) {
+          if (!toastEl) return;
+          toastEl.textContent = msg;
+          toastEl.classList.remove("d-none");
+          window.setTimeout(function () {
+            toastEl.classList.add("d-none");
+          }, 2600);
+        }
+
+        function escapeCsvCell(s) {
+          var t = String(s == null ? "" : s);
+          if (/[",\n]/.test(t)) return '"' + t.replace(/"/g, '""') + '"';
+          return t;
+        }
+
+        if (exportBtn) {
+          exportBtn.addEventListener("click", function () {
+            var rides = loadRides();
+            var past = rides.past || [];
+            var lines = ["completed_at_iso,pickup,drop,fare_inr,rating"];
+            past.forEach(function (r) {
+              var iso = r.completedAtMs ? new Date(r.completedAtMs).toISOString() : "";
+              lines.push(
+                [
+                  escapeCsvCell(iso),
+                  escapeCsvCell(r.pickup || ""),
+                  escapeCsvCell(r.drop || ""),
+                  escapeCsvCell(String(r.price != null ? r.price : "")),
+                  escapeCsvCell(r.rating != null ? String(r.rating) : ""),
+                ].join(",")
+              );
+            });
+            var text = lines.join("\n");
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(
+                function () {
+                  showToast("Copied " + past.length + " rows to clipboard");
+                },
+                function () {
+                  showToast("Could not copy — select a cell manually");
+                }
+              );
+            } else {
+              showToast("Clipboard not available in this browser");
+            }
+          });
+        }
+
+        function renderDriverStats() {
+          var rides = loadRides();
+          var past = rides.past || [];
+          var start = startOfTodayMs();
+          var todayRides = past.filter(function (r) {
+            return Number(r.completedAtMs || 0) >= start;
+          });
+          var todaySum = todayRides.reduce(function (s, r) {
+            return s + Number(r.price || 0);
+          }, 0);
+          var allSum = past.reduce(function (s, r) {
+            return s + Number(r.price || 0);
+          }, 0);
+
+          if (statTodayTrips) statTodayTrips.textContent = String(todayRides.length);
+          if (statTodayEarnings) statTodayEarnings.textContent = "₹" + todaySum;
+          if (statAllTrips) statAllTrips.textContent = String(past.length);
+          if (statAllEarnings) statAllEarnings.textContent = "₹" + allSum + " total gross";
+
+          try {
+            var dec = JSON.parse(localStorage.getItem(DECISIONS_KEY) || "{}");
+            var acc = Number(dec.accepted || 0);
+            var rej = Number(dec.rejected || 0);
+            var tot = acc + rej;
+            if (statAllEarnings && tot > 0) {
+              var pct = Math.round((acc / tot) * 100);
+              statAllEarnings.textContent =
+                "₹" + allSum + " total gross • Accept " + pct + "% (" + acc + "/" + tot + ")";
+            }
+          } catch (e) {}
+        }
+
+        function renderActiveTrips() {
+          var rides = loadRides();
+          var active = rides.upcoming.filter(function (r) {
+            return r.status === "accepted" || r.status === "pickup_reached" || r.status === "in_progress";
+          });
+
+          activeListEl.innerHTML = "";
+
+          if (!active.length) {
+            activeEmptyEl.classList.remove("d-none");
+            return;
+          }
+
+          activeEmptyEl.classList.add("d-none");
+
+          active.forEach(function (ride) {
+            var card = document.createElement("div");
+            card.className = "sr-ride-card";
+            card.dataset.rideId = String(ride.id);
+
+            var pickupQ = ride.pickup || "Pickup";
+            var dropQ = ride.drop || "Drop";
+            var tripState = ride.status || "accepted";
+            var statusLabel = "Accepted";
+            var statusNote = "Driver to pickup: " + formatDistanceKm(ride.driverToPickupKm);
+            var actionHtml = '<button type="button" class="sr-primary-btn sr-btn-sm js-driver-complete">Complete drop-off</button>';
+
+            if (tripState === "pickup_reached") {
+              statusLabel = "At pickup";
+              statusNote = "Ask rider for OTP to start journey";
+              actionHtml =
+                '<input type="text" class="sr-input js-otp-input" maxlength="4" placeholder="Enter OTP" style="max-width:120px;padding:6px 10px;font-size:0.82rem;" />' +
+                '<button type="button" class="sr-primary-btn sr-btn-sm js-start-journey">Start journey</button>';
+            } else if (tripState === "in_progress") {
+              statusLabel = "In journey";
+              statusNote = "Navigate rider to final stop";
+              actionHtml = '<button type="button" class="sr-primary-btn sr-btn-sm js-driver-complete">Complete drop-off</button>';
+            } else {
+              actionHtml =
+                '<button type="button" class="sr-secondary-btn sr-btn-sm js-driver-arrived">Reached pickup</button>' +
+                '<span style="font-size:0.78rem;color:var(--sr-text-subtle);">Then verify OTP to start the journey.</span>';
+            }
+
+            card.innerHTML =
+              '<div class="sr-ride-row sr-ride-locations">' +
+              "<span>" +
+              pickupQ +
+              "</span><span>→</span><span>" +
+              dropQ +
+              "</span></div>" +
+              '<div class="sr-ride-row">' +
+              '<span class="sr-ride-status">' +
+              '<span class="sr-status-pill sr-status-upcoming">' +
+              statusLabel +
+              "</span> • " +
+              (ride.type || "Go") +
+              " • " +
+              (ride.paymentLabel || "Cash") +
+              "</span>" +
+              "<span>₹" +
+              (ride.price || 0) +
+              " • " +
+              statusNote +
+              "</span></div>" +
+              '<div class="sr-ride-row" style="gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center;">' +
+              actionHtml +
+              "</div>" +
+              '<div class="sr-ride-row" style="margin-top:8px; gap:10px; flex-wrap:wrap; align-items:flex-start;">' +
+              '<div style="flex:1; min-width:260px; width:100%;">' +
+              '<div style="font-size:0.76rem;color:var(--sr-text-subtle);margin-bottom:5px;">Route (pickup → drop)</div>' +
+              '<iframe src="' +
+              mapsDirectionsEmbedUrl(pickupQ, dropQ) +
+              '" title="Route map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:240px;border:1px solid rgba(148,163,184,0.35);border-radius:10px;"></iframe>' +
+              "</div>" +
+              "</div>";
+
+            activeListEl.appendChild(card);
+          });
+        }
+
+        function renderRequests() {
+          var rides = loadRides();
+          var upcoming = rides.upcoming.filter(function (r) {
+            return !r.status || r.status === "requested";
+          });
+
+          listEl.innerHTML = "";
+
+          if (!upcoming.length) {
+            emptyEl.classList.remove("d-none");
+            return;
+          }
+
+          emptyEl.classList.add("d-none");
+
+          upcoming.forEach(function (ride) {
+            var card = document.createElement("div");
+            card.className = "sr-ride-card";
+            card.dataset.rideId = String(ride.id);
+
+            card.innerHTML =
+              '<div class="sr-ride-row sr-ride-locations">' +
+              "<span>" +
+              (ride.pickup || "Pickup") +
+              "</span><span>→</span><span>" +
+              (ride.drop || "Drop") +
+              "</span></div>" +
+              '<div class="sr-ride-row">' +
+              '<span class="sr-ride-status">' +
+              '<span class="sr-status-pill sr-status-upcoming">Requested</span> • ' +
+              (ride.type || "Go") +
+              " • " +
+              (ride.paymentLabel || "Cash") +
+              "</span>" +
+              "<span>₹" +
+              (ride.price || 0) +
+              " • " +
+              formatEtaMinutes(ride.etaMinutes) +
+              "</span></div>" +
+              '<div class="sr-ride-row" style="gap:8px; margin-top:6px; flex-wrap:wrap;">' +
+              '<button type="button" class="sr-secondary-btn sr-btn-sm js-accept-ride">Accept</button>' +
+              '<button type="button" class="sr-ghost-btn sr-btn-sm js-reject-ride">Reject</button>' +
+              '<button type="button" class="sr-primary-btn sr-btn-sm js-raise-fare">Raise fare +10%</button>' +
+              "</div>";
+
+            listEl.appendChild(card);
+          });
+        }
+
+        function renderRatedSummary() {
+          var rides = loadRides();
+          var past = rides.past || [];
+
+          ratedListEl.innerHTML = "";
+
+          var ratedRides = past.filter(function (r) {
+            return typeof r.rating === "number" && r.rating > 0;
+          });
+
+          if (!ratedRides.length) {
+            ratedEmptyEl.classList.remove("d-none");
+            return;
+          }
+
+          ratedEmptyEl.classList.add("d-none");
+
+          ratedRides.slice(0, 5).forEach(function (ride) {
+            var card = document.createElement("div");
+            card.className = "sr-ride-card";
+
+            var stars = [1, 2, 3, 4, 5]
+              .map(function (n) {
+                return (
+                  '<span class="sr-rating-star' +
+                  (ride.rating >= n ? " sr-rating-star-active" : "") +
+                  '">★</span>'
+                );
+              })
+              .join("");
+
+            card.innerHTML =
+              '<div class="sr-ride-row sr-ride-locations">' +
+              "<span>" +
+              (ride.pickup || "Pickup") +
+              "</span><span>→</span><span>" +
+              (ride.drop || "Drop") +
+              "</span></div>" +
+              '<div class="sr-ride-row">' +
+              '<span class="sr-ride-status">' +
+              '<span class="sr-status-pill sr-status-completed">Rated ride</span> • ' +
+              (ride.type || "Go") +
+              "</span>" +
+              "<span>₹" +
+              (ride.price || 0) +
+              "</span></div>" +
+              '<div class="sr-ride-row" style="margin-top:4px; gap:6px; flex-wrap:wrap;">' +
+              "<span>Rider rating:</span>" +
+              '<div class="sr-rating-stars">' +
+              stars +
+              "</div></div>";
+
+            ratedListEl.appendChild(card);
+          });
+        }
+
+        function refreshAll() {
+          renderAvailabilityUi();
+          renderDriverStats();
+          renderActiveTrips();
+          renderRequests();
+          renderRatedSummary();
+        }
+
+        function simulateDriverApproach() {
+          var rides = loadRides();
+          var upcoming = rides.upcoming || [];
+          var changed = false;
+
+          upcoming.forEach(function (ride, idx) {
+            if (ride.status !== "accepted") return;
+
+            var currentKm = Number(ride.driverToPickupKm || 0);
+            if (!currentKm || currentKm <= 0.2) {
+              if (currentKm !== 0.2) {
+                ride.driverToPickupKm = 0.2;
+                upcoming[idx] = ride;
+                changed = true;
+              }
+              return;
+            }
+
+            var step = 0.2 + Math.random() * 0.8; // Simulate traffic variation
+            var nextKm = Math.max(0.2, Number((currentKm - step).toFixed(1)));
+            if (nextKm !== currentKm) {
+              ride.driverToPickupKm = nextKm;
+              upcoming[idx] = ride;
+              changed = true;
+            }
+          });
+
+          if (!changed) return;
+          saveRides(rides);
+          refreshAll();
+        }
+
+        function handleRequestsClick(event) {
+          var target = event.target;
+          if (!(target instanceof HTMLElement)) return;
+
+          var card = target.closest(".sr-ride-card");
+          if (!card) return;
+
+          var rideId = card.dataset.rideId;
+          if (!rideId) return;
+
+          var rides = loadRides();
+          var upcoming = rides.upcoming;
+          var index = upcoming.findIndex(function (r) {
+            return String(r.id) === rideId;
+          });
+          if (index === -1) return;
+
+          var ride = upcoming[index];
+
+          if (target.classList.contains("js-accept-ride")) {
+            ride.status = "accepted";
+            ride.driverToPickupKm = Number(ride.driverToPickupKm || (0.8 + Math.random() * 5.2).toFixed(1));
+            ride.pickupOtp = ride.pickupOtp || createOtpCode();
+            ride.otpVerified = !!ride.otpVerified;
+            upcoming[index] = ride;
+            bumpDecision("accepted");
+            saveRides(rides);
+            refreshAll();
+            showToast("Ride accepted — open Active trips for maps");
+          } else if (target.classList.contains("js-reject-ride")) {
+            ride.status = "rejected";
+            upcoming[index] = ride;
+            bumpDecision("rejected");
+            saveRides(rides);
+            refreshAll();
+          } else if (target.classList.contains("js-raise-fare")) {
+            var currentPrice = Number(ride.price || 0);
+            if (currentPrice > 0) {
+              ride.price = Math.round(currentPrice * 1.1);
+              upcoming[index] = ride;
+              saveRides(rides);
+              refreshAll();
+            }
+          }
+        }
+
+        function handleActiveClick(event) {
+          var target = event.target;
+          if (!(target instanceof HTMLElement)) return;
+
+          var card = target.closest(".sr-ride-card");
+          if (!card) return;
+
+          var rideId = card.dataset.rideId;
+          if (!rideId) return;
+
+          var rides = loadRides();
+          var upcoming = rides.upcoming;
+          var index = upcoming.findIndex(function (r) {
+            return String(r.id) === rideId;
+          });
+          if (index === -1) return;
+
+          var ride = upcoming[index];
+
+          if (target.classList.contains("js-driver-arrived")) {
+            ride.status = "pickup_reached";
+            ride.driverToPickupKm = 0;
+            ride.pickupOtp = ride.pickupOtp || createOtpCode();
+            upcoming[index] = ride;
+            saveRides(rides);
+            refreshAll();
+            showToast("Rider notified — ask for OTP to start");
+            return;
+          }
+
+          if (target.classList.contains("js-start-journey")) {
+            var otpInput = card.querySelector(".js-otp-input");
+            var enteredOtp = otpInput ? String(otpInput.value || "").trim() : "";
+            if (!enteredOtp) {
+              showToast("Enter rider OTP first");
+              return;
+            }
+            if (enteredOtp !== String(ride.pickupOtp || "")) {
+              showToast("OTP mismatch — recheck with rider");
+              return;
+            }
+            ride.status = "in_progress";
+            ride.otpVerified = true;
+            ride.startedAtMs = Date.now();
+            upcoming[index] = ride;
+            saveRides(rides);
+            refreshAll();
+            showToast("OTP verified — journey started");
+            return;
+          }
+
+          if (!target.classList.contains("js-driver-complete")) return;
+          if (ride.status !== "in_progress") {
+            showToast("Start journey with OTP before completing");
+            return;
+          }
+
+          ride = upcoming.splice(index, 1)[0];
+          ride.completedAtLabel = "Completed (driver)";
+          ride.completedAtMs = Date.now();
+          rides.past.unshift(ride);
+          saveRides(rides);
+          refreshAll();
+          showToast("Trip completed — rider sees it in history");
+        }
+
+        listEl.addEventListener("click", handleRequestsClick);
+        activeListEl.addEventListener("click", handleActiveClick);
+
+        window.addEventListener("storage", function (e) {
+          if (!e || !e.key) return;
+          if (e.key === "sr_rides") {
+            refreshAll();
+          }
+        });
+
+        setInterval(simulateDriverApproach, 4000);
+        setInterval(pullRidesFromApi, 5000);
+
+        renderAvailabilityUi();
+        refreshAll();
+        pullRidesFromApi();
+      })();
+    </script>
+    <script src="./assistant.js"></script>
+  </body>
+  </html>
+
